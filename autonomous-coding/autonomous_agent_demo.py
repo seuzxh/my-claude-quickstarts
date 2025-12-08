@@ -21,7 +21,7 @@ from agent import run_autonomous_agent
 
 
 # Configuration
-DEFAULT_MODEL = "claude-sonnet-4-5-20250929"
+DEFAULT_MODEL = "glm-4.6"
 
 
 def parse_args() -> argparse.Namespace:
@@ -76,12 +76,15 @@ def main() -> None:
     """Main entry point."""
     args = parse_args()
 
-    # Check for API key
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        print("Error: ANTHROPIC_API_KEY environment variable not set")
+    # Check for API key (support both ANTHROPIC_API_KEY and ANTHROPIC_AUTH_TOKEN)
+    api_key = os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")
+    if not api_key:
+        print("Error: ANTHROPIC_API_KEY or ANTHROPIC_AUTH_TOKEN environment variable not set")
         print("\nGet your API key from: https://console.anthropic.com/")
         print("\nThen set it:")
         print("  export ANTHROPIC_API_KEY='your-api-key-here'")
+        print("  or")
+        print("  export ANTHROPIC_AUTH_TOKEN='your-api-key-here'")
         return
 
     # Automatically place projects in generations/ directory unless already specified

@@ -54,10 +54,11 @@ def create_client(project_dir: Path, model: str) -> ClaudeSDKClient:
     3. Security hooks - Bash commands validated against an allowlist
        (see security.py for ALLOWED_COMMANDS)
     """
-    api_key = os.environ.get("ANTHROPIC_API_KEY")
+    # Support both ANTHROPIC_API_KEY and ANTHROPIC_AUTH_TOKEN for compatibility
+    api_key = os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")
     if not api_key:
         raise ValueError(
-            "ANTHROPIC_API_KEY environment variable not set.\n"
+            "ANTHROPIC_API_KEY or ANTHROPIC_AUTH_TOKEN environment variable not set.\n"
             "Get your API key from: https://console.anthropic.com/"
         )
 
@@ -99,6 +100,27 @@ def create_client(project_dir: Path, model: str) -> ClaudeSDKClient:
     print("   - MCP servers: puppeteer (browser automation)")
     print()
 
+      # Prepare environment variables for the client
+    env_vars = {
+        "ANTHROPIC_AUTH_TOKEN": api_key,
+    }
+
+    # Add custom base URL if provided
+    base_url = os.environ.get("ANTHROPIC_BASE_URL")
+    if base_url:
+        env_vars["ANTHROPIC_BASE_URL"] = base_url
+        print(f"Using custom base URL: {base_url}")
+
+    # Add timeout configuration
+    timeout = os.environ.get("API_TIMEOUT_MS", "3000000")  # Default 50 minutes
+    env_vars["API_TIMEOUT_MS"] = timeout
+
+    # Add other environment variables
+    for key in ["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"]:
+        value = os.environ.get(key)
+        if value:
+            env_vars[key] = value
+
     return ClaudeSDKClient(
         options=ClaudeCodeOptions(
             model=model,
@@ -118,5 +140,6 @@ def create_client(project_dir: Path, model: str) -> ClaudeSDKClient:
             max_turns=1000,
             cwd=str(project_dir.resolve()),
             settings=str(settings_file.resolve()),  # Use absolute path
+            env=env_vars,
         )
     )

@@ -7,6 +7,7 @@ Uses an allowlist approach - only explicitly permitted commands can run.
 """
 
 import os
+import platform
 import shlex
 
 
@@ -209,10 +210,15 @@ def validate_pkill_command(command_string: str) -> tuple[bool, str]:
 def validate_chmod_command(command_string: str) -> tuple[bool, str]:
     """
     Validate chmod commands - only allow making files executable with +x.
+    On Windows, automatically block chmod commands since they're not supported.
 
     Returns:
         Tuple of (is_allowed, reason_if_blocked)
     """
+    # Check if we're on Windows
+    if platform.system().lower() == "windows":
+        return False, "chmod commands are not supported on Windows"
+
     try:
         tokens = shlex.split(command_string)
     except ValueError:
